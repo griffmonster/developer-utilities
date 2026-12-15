@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URI encoder / decoder</title>
+</head>
+<body>
+
+<!-- ===== COPY FROM HERE: paste into your blog post or page ===== -->
+<div id="uri-tool">
+<style>
+#uri-tool{--ut-bg:#fff;--ut-fg:#1d2330;--ut-muted:#5b6475;--ut-line:#cfd5e0;--ut-field:#f6f8fb;--ut-accent:#1b5fd1;--ut-accent-fg:#fff;--ut-err:#b3261e;
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ut-fg);background:var(--ut-bg);
+  border:1px solid var(--ut-line);border-radius:10px;padding:1.25rem;max-width:44rem;margin:1.5rem auto;box-sizing:border-box}
+@media (prefers-color-scheme:dark){
+#uri-tool{--ut-bg:#161b26;--ut-fg:#e6e9f0;--ut-muted:#9aa4b8;--ut-line:#303949;--ut-field:#0f131c;--ut-accent:#6ea2ff;--ut-accent-fg:#0b1220;--ut-err:#ff8a80}}
+#uri-tool *{box-sizing:border-box}
+#uri-tool .ut-row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:1rem}
+#uri-tool .ut-seg{display:inline-flex;border:1px solid var(--ut-line);border-radius:8px;overflow:hidden}
+#uri-tool .ut-seg button{border:0;background:transparent;color:var(--ut-fg);font:inherit;padding:.4rem 1rem;cursor:pointer}
+#uri-tool .ut-seg button[aria-pressed="true"]{background:var(--ut-accent);color:var(--ut-accent-fg);font-weight:600}
+#uri-tool select{font:inherit;color:var(--ut-fg);background:var(--ut-field);border:1px solid var(--ut-line);border-radius:8px;padding:.4rem .6rem;max-width:100%}
+#uri-tool label.ut-lbl{display:block;font-weight:600;margin:0 0 .35rem}
+#uri-tool textarea{width:100%;min-height:7rem;resize:vertical;font:.9rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--ut-fg);background:var(--ut-field);border:1px solid var(--ut-line);border-radius:8px;padding:.7rem;overflow-wrap:anywhere}
+#uri-tool textarea:focus-visible,#uri-tool button:focus-visible,#uri-tool select:focus-visible,#uri-tool input:focus-visible{outline:2px solid var(--ut-accent);outline-offset:2px}
+#uri-tool .ut-field{margin-bottom:1rem}
+#uri-tool .ut-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#uri-tool .ut-btn{font:inherit;border:1px solid var(--ut-line);background:transparent;color:var(--ut-fg);border-radius:8px;padding:.4rem .9rem;cursor:pointer}
+#uri-tool .ut-btn.ut-primary{background:var(--ut-accent);color:var(--ut-accent-fg);border-color:var(--ut-accent);font-weight:600}
+#uri-tool .ut-note{color:var(--ut-muted);font-size:.875rem;margin:.25rem 0 1rem}
+#uri-tool .ut-err{color:var(--ut-err);font-size:.9rem;min-height:1.4em;margin:.25rem 0 .75rem}
+#uri-tool .ut-opt{display:inline-flex;gap:.4rem;align-items:center;font-size:.9rem}
+</style>
+
+<div class="ut-row">
+  <div class="ut-seg" role="group" aria-label="Direction">
+    <button type="button" data-mode="encode" aria-pressed="true">Encode</button>
+    <button type="button" data-mode="decode" aria-pressed="false">Decode</button>
+  </div>
+  <select id="ut-scope" aria-label="Encoding scope">
+    <option value="component">Component (encodeURIComponent)</option>
+    <option value="full">Full URI (encodeURI)</option>
+  </select>
+  <label class="ut-opt" id="ut-plus-wrap" hidden><input type="checkbox" id="ut-plus"> Treat + as space</label>
+</div>
+
+<p class="ut-note" id="ut-hint"></p>
+
+<div class="ut-field">
+  <label class="ut-lbl" for="ut-in" id="ut-in-lbl">Text to encode</label>
+  <textarea id="ut-in" spellcheck="false" placeholder="https://example.com/search?q=cafe & crème brûlée"></textarea>
+</div>
+
+<div class="ut-err" id="ut-err" role="alert"></div>
+
+<div class="ut-field">
+  <label class="ut-lbl" for="ut-out">Result</label>
+  <textarea id="ut-out" readonly spellcheck="false"></textarea>
+</div>
+
+<div class="ut-actions">
+  <button type="button" class="ut-btn ut-primary" id="ut-copy">Copy result</button>
+  <button type="button" class="ut-btn" id="ut-swap">Use result as input</button>
+  <button type="button" class="ut-btn" id="ut-clear">Clear</button>
+  <span class="ut-note" id="ut-status" role="status" style="margin:0"></span>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('uri-tool');
+  var $ = function (id) { return root.querySelector('#' + id); };
+  var input = $('ut-in'), output = $('ut-out'), err = $('ut-err'), status = $('ut-status');
+  var scope = $('ut-scope'), plus = $('ut-plus'), plusWrap = $('ut-plus-wrap');
+  var mode = 'encode';
+
+  var hints = {
+    encode: {
+      component: 'Escapes everything except letters, digits and - _ . ! ~ * \' ( ). Use it for a single query value or path segment.',
+      full: 'Leaves reserved characters such as : / ? # & = alone. Use it for a whole URL that only needs unsafe characters escaped.'
+    },
+    decode: {
+      component: 'Reverses every %XX sequence, including reserved characters such as %2F and %26.',
+      full: 'Reverses %XX sequences but keeps escapes for reserved characters like %2F and %26 intact.'
+    }
+  };
+
+  function run() {
+    err.textContent = '';
+    var text = input.value, result = '';
+    try {
+      if (mode === 'encode') {
+        result = scope.value === 'full' ? encodeURI(text) : encodeURIComponent(text);
+      } else {
+        if (plus.checked) text = text.replace(/\+/g, ' ');
+        result = scope.value === 'full' ? decodeURI(text) : decodeURIComponent(text);
+      }
+    } catch (e) {
+      err.textContent = mode === 'encode'
+        ? 'Cannot encode: the text contains an unpaired surrogate character.'
+        : 'Cannot decode: the input has a malformed % sequence (for example a stray % or incomplete UTF-8 bytes).';
+      result = '';
+    }
+    output.value = result;
+  }
+
+  function setMode(next) {
+    mode = next;
+    root.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+    });
+    $('ut-in-lbl').textContent = mode === 'encode' ? 'Text to encode' : 'Text to decode';
+    plusWrap.hidden = mode !== 'decode';
+    hints_update();
+    run();
+  }
+
+  function hints_update() { $('ut-hint').textContent = hints[mode][scope.value]; }
+
+  root.querySelectorAll('[data-mode]').forEach(function (b) {
+    b.addEventListener('click', function () { setMode(b.dataset.mode); });
+  });
+  input.addEventListener('input', run);
+  plus.addEventListener('change', run);
+  scope.addEventListener('change', function () { hints_update(); run(); });
+
+  function flash(msg) {
+    status.textContent = msg;
+    setTimeout(function () { status.textContent = ''; }, 2000);
+  }
+
+  $('ut-copy').addEventListener('click', function () {
+    if (!output.value) { flash('Nothing to copy.'); return; }
+    var done = function () { flash('Copied.'); };
+    var fallback = function () { output.select(); try { document.execCommand('copy'); done(); } catch (e) { flash('Copy failed.'); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(output.value).then(done, fallback);
+    } else { fallback(); }
+  });
+
+  $('ut-swap').addEventListener('click', function () {
+    if (!output.value) return;
+    input.value = output.value;
+    setMode(mode === 'encode' ? 'decode' : 'encode');
+  });
+
+  $('ut-clear').addEventListener('click', function () {
+    input.value = ''; run(); input.focus();
+  });
+
+  hints_update();
+  run();
+})();
+</script>
+</div>
+<!-- ===== COPY TO HERE ===== -->
+
+</body>
+</html>

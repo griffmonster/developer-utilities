@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character converter</title>
+</head>
+<body>
+
+<!-- ===== COPY FROM HERE: paste into your blog post or page ===== -->
+<div id="char-tool">
+<style>
+#char-tool{--ct-bg:#fff;--ct-fg:#1d2330;--ct-muted:#5b6475;--ct-line:#cfd5e0;--ct-field:#f6f8fb;--ct-accent:#1b5fd1;--ct-accent-fg:#fff;
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ct-fg);background:var(--ct-bg);
+  border:1px solid var(--ct-line);border-radius:10px;padding:1.25rem;max-width:44rem;margin:1.5rem auto;box-sizing:border-box}
+@media (prefers-color-scheme:dark){
+#char-tool{--ct-bg:#161b26;--ct-fg:#e6e9f0;--ct-muted:#9aa4b8;--ct-line:#303949;--ct-field:#0f131c;--ct-accent:#6ea2ff;--ct-accent-fg:#0b1220}}
+#char-tool *{box-sizing:border-box}
+#char-tool label.ct-lbl{display:block;font-weight:600;margin:0 0 .35rem}
+#char-tool textarea{width:100%;min-height:4.5rem;resize:vertical;font:1.1rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--ct-fg);background:var(--ct-field);border:1px solid var(--ct-line);border-radius:8px;padding:.7rem;overflow-wrap:anywhere}
+#char-tool :focus-visible{outline:2px solid var(--ct-accent);outline-offset:2px}
+#char-tool .ct-try{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0 1rem;color:var(--ct-muted);font-size:.9rem}
+#char-tool .ct-btn{font:inherit;border:1px solid var(--ct-line);background:transparent;color:var(--ct-fg);border-radius:8px;padding:.2rem .7rem;cursor:pointer}
+#char-tool .ct-note{color:var(--ct-muted);font-size:.875rem;margin:.25rem 0}
+#char-tool .ct-card{border:1px solid var(--ct-line);border-radius:8px;margin:0 0 .9rem;overflow:hidden}
+#char-tool .ct-head{display:flex;gap:1rem;align-items:baseline;padding:.6rem .9rem;background:var(--ct-field);border-bottom:1px solid var(--ct-line)}
+#char-tool .ct-glyph{font-size:1.9rem;line-height:1.2;min-width:2.2rem;text-align:center}
+#char-tool .ct-title{font-weight:600}
+#char-tool dl{margin:0;padding:.4rem .9rem .6rem;display:grid;grid-template-columns:minmax(7rem,11rem) 1fr;gap:.35rem .9rem;align-items:center}
+#char-tool dt{color:var(--ct-muted);font-size:.9rem}
+#char-tool dd{margin:0;min-width:0}
+#char-tool .ct-val{font:.9rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ct-fg);background:transparent;border:1px dashed var(--ct-line);border-radius:6px;
+  padding:.15rem .5rem;cursor:pointer;text-align:left;overflow-wrap:anywhere;max-width:100%}
+#char-tool .ct-val:hover{border-color:var(--ct-accent);border-style:solid}
+#char-tool .ct-na{color:var(--ct-muted);font-size:.9rem}
+#char-tool .ct-status{min-height:1.4em}
+#char-tool [hidden]{display:none !important}
+#char-tool .ct-seg{display:inline-flex;border:1px solid var(--ct-line);border-radius:8px;overflow:hidden;margin-bottom:1rem}
+#char-tool .ct-seg button{border:0;background:transparent;color:var(--ct-fg);font:inherit;padding:.4rem 1rem;cursor:pointer}
+#char-tool .ct-seg button[aria-pressed="true"]{background:var(--ct-accent);color:var(--ct-accent-fg);font-weight:600}
+#char-tool .ct-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.75rem}
+#char-tool .ct-primary{background:var(--ct-accent);color:var(--ct-accent-fg);border-color:var(--ct-accent);font-weight:600}
+#char-tool #ct-rin{min-height:4.5rem}
+#char-tool #ct-rout{margin-bottom:0;font-size:1.5rem}
+#char-tool .ct-gap{margin-top:1rem}
+@media (max-width:30rem){#char-tool dl{grid-template-columns:1fr;gap:.1rem}#char-tool dd{margin-bottom:.45rem}}
+</style>
+
+<div class="ct-seg" role="group" aria-label="Direction">
+  <button type="button" data-ctmode="fwd" aria-pressed="true">Character to codes</button>
+  <button type="button" data-ctmode="rev" aria-pressed="false">Codes to character</button>
+</div>
+
+<div id="ct-fwd">
+<label class="ct-lbl" for="ct-in">Character or text</label>
+<textarea id="ct-in" spellcheck="false" placeholder="Paste a character here, e.g. é € 😀 世"></textarea>
+
+<div class="ct-try">
+  <span>Try:</span>
+  <button type="button" class="ct-btn" data-try="é">é</button>
+  <button type="button" class="ct-btn" data-try="€">€</button>
+  <button type="button" class="ct-btn" data-try="世">世</button>
+  <button type="button" class="ct-btn" data-try="😀">😀</button>
+  <button type="button" class="ct-btn" data-try="&">&amp;</button>
+</div>
+
+<p class="ct-note ct-status" id="ct-status" role="status">Select any value to copy it. Invisible characters are drawn as a placeholder symbol.</p>
+<div id="ct-out" aria-live="polite"></div>
+</div>
+
+<div id="ct-rev" hidden>
+  <label class="ct-lbl" for="ct-rin">Code or escape sequence</label>
+  <textarea id="ct-rin" spellcheck="false" placeholder="U+1F600    &amp;#233;    &amp;eacute;    \u00E9    %C3%A9    C3 A9"></textarea>
+  <p class="ct-note">Accepts U+1F600, 0x1F600, &amp;#128512;, &amp;#x1F600;, named entities such as &amp;eacute;, \u00E9, \u{1F600}, \uD83D\uDE00, CSS escapes like \1F600, percent-encoded bytes (%F0%9F%98%80), and space-separated hex bytes (F0 9F 98 80, read as UTF-8) or UTF-16 code units (D83D DE00). You can mix them in one line.</p>
+  <p class="ct-note ct-status" id="ct-rmsg" role="status"></p>
+  <label class="ct-lbl ct-gap" for="ct-rout">Character</label>
+  <textarea id="ct-rout" readonly spellcheck="false"></textarea>
+  <div class="ct-actions">
+    <button type="button" class="ct-btn ct-primary" id="ct-rcopy">Copy character</button>
+    <button type="button" class="ct-btn" id="ct-rshow">Show its encodings</button>
+    <span class="ct-note ct-status" id="ct-rstatus" role="status"></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('char-tool');
+  var input = root.querySelector('#ct-in');
+  var out = root.querySelector('#ct-out');
+  var status = root.querySelector('#ct-status');
+  var MAX = 60;
+
+  var named = {38:'amp',60:'lt',62:'gt',34:'quot',39:'apos',160:'nbsp',162:'cent',163:'pound',165:'yen',167:'sect',169:'copy',171:'laquo',
+    174:'reg',176:'deg',177:'plusmn',183:'middot',187:'raquo',215:'times',223:'szlig',228:'auml',231:'ccedil',232:'egrave',233:'eacute',
+    241:'ntilde',246:'ouml',247:'divide',252:'uuml',8211:'ndash',8212:'mdash',8216:'lsquo',8217:'rsquo',8220:'ldquo',8221:'rdquo',
+    8226:'bull',8230:'hellip',8364:'euro',8482:'trade',8592:'larr',8593:'uarr',8594:'rarr',8595:'darr',8734:'infin',8800:'ne',
+    8804:'le',8805:'ge',9829:'hearts'};
+
+  function hex(n, pad) { var s = n.toString(16).toUpperCase(); while (s.length < (pad || 0)) s = '0' + s; return s; }
+
+  function glyph(cp, d) {
+    if (cp < 32) return String.fromCodePoint(0x2400 + cp);
+    if (cp === 127) return '\u2421';
+    if (d.k === 'Zs') return '\u2423';
+    if (d.k === 'Cs') return '\uFFFD';
+    if (d.k === 'Cc' || d.k === 'Cf' || d.k === 'Zl' || d.k === 'Zp' || (cp >= 0xFE00 && cp <= 0xFE0F)) return '\u2B1A';
+    return String.fromCodePoint(cp);
+  }
+
+  /* ---------- Unicode names (compact subset plus rules) ---------- */
+  var CTRL = ('NULL|START OF HEADING|START OF TEXT|END OF TEXT|END OF TRANSMISSION|ENQUIRY|ACKNOWLEDGE|BELL|BACKSPACE|' +
+    'CHARACTER TABULATION (tab)|LINE FEED (newline)|LINE TABULATION|FORM FEED|CARRIAGE RETURN|SHIFT OUT|SHIFT IN|DATA LINK ESCAPE|' +
+    'DEVICE CONTROL ONE|DEVICE CONTROL TWO|DEVICE CONTROL THREE|DEVICE CONTROL FOUR|NEGATIVE ACKNOWLEDGE|SYNCHRONOUS IDLE|' +
+    'END OF TRANSMISSION BLOCK|CANCEL|END OF MEDIUM|SUBSTITUTE|ESCAPE|INFORMATION SEPARATOR FOUR|INFORMATION SEPARATOR THREE|' +
+    'INFORMATION SEPARATOR TWO|INFORMATION SEPARATOR ONE').split('|');
+  var DIG = 'ZERO|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE'.split('|');
+  var P1 = 'SPACE|EXCLAMATION MARK|QUOTATION MARK|NUMBER SIGN|DOLLAR SIGN|PERCENT SIGN|AMPERSAND|APOSTROPHE|LEFT PARENTHESIS|RIGHT PARENTHESIS|ASTERISK|PLUS SIGN|COMMA|HYPHEN-MINUS|FULL STOP|SOLIDUS'.split('|');
+  var P2 = 'COLON|SEMICOLON|LESS-THAN SIGN|EQUALS SIGN|GREATER-THAN SIGN|QUESTION MARK|COMMERCIAL AT'.split('|');
+  var P3 = 'LEFT SQUARE BRACKET|REVERSE SOLIDUS|RIGHT SQUARE BRACKET|CIRCUMFLEX ACCENT|LOW LINE|GRAVE ACCENT'.split('|');
+  var P4 = 'LEFT CURLY BRACKET|VERTICAL LINE|RIGHT CURLY BRACKET|TILDE'.split('|');
+  var P5 = ('NO-BREAK SPACE (hard space)|INVERTED EXCLAMATION MARK|CENT SIGN|POUND SIGN|CURRENCY SIGN|YEN SIGN|BROKEN BAR|SECTION SIGN|DIAERESIS|' +
+    'COPYRIGHT SIGN|FEMININE ORDINAL INDICATOR|LEFT-POINTING DOUBLE ANGLE QUOTATION MARK|NOT SIGN|SOFT HYPHEN|REGISTERED SIGN|MACRON|DEGREE SIGN|' +
+    'PLUS-MINUS SIGN|SUPERSCRIPT TWO|SUPERSCRIPT THREE|ACUTE ACCENT|MICRO SIGN|PILCROW SIGN|MIDDLE DOT|CEDILLA|SUPERSCRIPT ONE|' +
+    'MASCULINE ORDINAL INDICATOR|RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK|VULGAR FRACTION ONE QUARTER|VULGAR FRACTION ONE HALF|' +
+    'VULGAR FRACTION THREE QUARTERS|INVERTED QUESTION MARK').split('|');
+  var GREEK = 'ALPHA|BETA|GAMMA|DELTA|EPSILON|ZETA|ETA|THETA|IOTA|KAPPA|LAMDA|MU|NU|XI|OMICRON|PI|RHO|SIGMA|TAU|UPSILON|PHI|CHI|PSI|OMEGA'.split('|');
+  var HL = 'G|GG|N|D|DD|R|M|B|BB|S|SS||J|JJ|C|K|T|P|H'.split('|');
+  var HV = 'A|AE|YA|YAE|EO|E|YEO|YE|O|WA|WAE|OE|YO|U|WEO|WE|WI|YU|EU|YI|I'.split('|');
+  var HT = '|G|GG|GS|N|NJ|NH|D|L|LG|LM|LB|LS|LT|LP|LH|M|B|BS|S|SS|NG|J|C|K|T|P|H'.split('|');
+  var MARKS = {768:'GRAVE',769:'ACUTE',770:'CIRCUMFLEX',771:'TILDE',772:'MACRON',774:'BREVE',775:'DOT ABOVE',776:'DIAERESIS',
+    778:'RING ABOVE',779:'DOUBLE ACUTE',780:'CARON',807:'CEDILLA',808:'OGONEK'};
+
+  var X = {
+    C6:'LATIN CAPITAL LETTER AE',E6:'LATIN SMALL LETTER AE',D0:'LATIN CAPITAL LETTER ETH',F0:'LATIN SMALL LETTER ETH',
+    DE:'LATIN CAPITAL LETTER THORN',FE:'LATIN SMALL LETTER THORN',DF:'LATIN SMALL LETTER SHARP S',
+    D8:'LATIN CAPITAL LETTER O WITH STROKE',F8:'LATIN SMALL LETTER O WITH STROKE',D7:'MULTIPLICATION SIGN',F7:'DIVISION SIGN',
+    131:'LATIN SMALL LETTER DOTLESS I',141:'LATIN CAPITAL LETTER L WITH STROKE',142:'LATIN SMALL LETTER L WITH STROKE',
+    152:'LATIN CAPITAL LIGATURE OE',153:'LATIN SMALL LIGATURE OE',192:'LATIN SMALL LETTER F WITH HOOK',
+    '2C6':'MODIFIER LETTER CIRCUMFLEX ACCENT','2DC':'SMALL TILDE',
+    '1680':'OGHAM SPACE MARK','2000':'EN QUAD','2001':'EM QUAD','2002':'EN SPACE','2003':'EM SPACE','2004':'THREE-PER-EM SPACE',
+    '2005':'FOUR-PER-EM SPACE','2006':'SIX-PER-EM SPACE','2007':'FIGURE SPACE','2008':'PUNCTUATION SPACE','2009':'THIN SPACE',
+    '200A':'HAIR SPACE','200B':'ZERO WIDTH SPACE','200C':'ZERO WIDTH NON-JOINER','200D':'ZERO WIDTH JOINER',
+    '200E':'LEFT-TO-RIGHT MARK','200F':'RIGHT-TO-LEFT MARK','2028':'LINE SEPARATOR','2029':'PARAGRAPH SEPARATOR',
+    '202A':'LEFT-TO-RIGHT EMBEDDING','202B':'RIGHT-TO-LEFT EMBEDDING','202C':'POP DIRECTIONAL FORMATTING',
+    '202D':'LEFT-TO-RIGHT OVERRIDE','202E':'RIGHT-TO-LEFT OVERRIDE','202F':'NARROW NO-BREAK SPACE',
+    '205F':'MEDIUM MATHEMATICAL SPACE','2060':'WORD JOINER','2066':'LEFT-TO-RIGHT ISOLATE','2067':'RIGHT-TO-LEFT ISOLATE',
+    '2068':'FIRST STRONG ISOLATE','2069':'POP DIRECTIONAL ISOLATE','3000':'IDEOGRAPHIC SPACE',
+    'FEFF':'ZERO WIDTH NO-BREAK SPACE (byte order mark)','FE0E':'VARIATION SELECTOR-15 (text style)',
+    'FE0F':'VARIATION SELECTOR-16 (emoji style)','FFFC':'OBJECT REPLACEMENT CHARACTER','FFFD':'REPLACEMENT CHARACTER',
+    '2010':'HYPHEN','2011':'NON-BREAKING HYPHEN','2012':'FIGURE DASH','2013':'EN DASH','2014':'EM DASH','2015':'HORIZONTAL BAR',
+    '2018':'LEFT SINGLE QUOTATION MARK','2019':'RIGHT SINGLE QUOTATION MARK','201A':'SINGLE LOW-9 QUOTATION MARK',
+    '201C':'LEFT DOUBLE QUOTATION MARK','201D':'RIGHT DOUBLE QUOTATION MARK','201E':'DOUBLE LOW-9 QUOTATION MARK',
+    '2020':'DAGGER','2021':'DOUBLE DAGGER','2022':'BULLET','2026':'HORIZONTAL ELLIPSIS','2030':'PER MILLE SIGN','2032':'PRIME',
+    '2033':'DOUBLE PRIME','2039':'SINGLE LEFT-POINTING ANGLE QUOTATION MARK','203A':'SINGLE RIGHT-POINTING ANGLE QUOTATION MARK',
+    '2044':'FRACTION SLASH','20A4':'LIRA SIGN','20A9':'WON SIGN','20AC':'EURO SIGN','20B9':'INDIAN RUPEE SIGN',
+    '20BD':'RUBLE SIGN','20BF':'BITCOIN SIGN','2122':'TRADE MARK SIGN','2190':'LEFTWARDS ARROW','2191':'UPWARDS ARROW',
+    '2192':'RIGHTWARDS ARROW','2193':'DOWNWARDS ARROW','2194':'LEFT RIGHT ARROW','21D2':'RIGHTWARDS DOUBLE ARROW',
+    '2200':'FOR ALL','2202':'PARTIAL DIFFERENTIAL','2203':'THERE EXISTS','2205':'EMPTY SET','2208':'ELEMENT OF',
+    '2211':'N-ARY SUMMATION','2212':'MINUS SIGN','221A':'SQUARE ROOT','221E':'INFINITY','2229':'INTERSECTION','222A':'UNION',
+    '222B':'INTEGRAL','2248':'ALMOST EQUAL TO','2260':'NOT EQUAL TO','2261':'IDENTICAL TO','2264':'LESS-THAN OR EQUAL TO',
+    '2265':'GREATER-THAN OR EQUAL TO','2318':'PLACE OF INTEREST SIGN (Mac command key)','2325':'OPTION KEY','2423':'OPEN BOX',
+    '25A0':'BLACK SQUARE','25CB':'WHITE CIRCLE','25CF':'BLACK CIRCLE','2605':'BLACK STAR','2606':'WHITE STAR',
+    '2665':'BLACK HEART SUIT','26A0':'WARNING SIGN','2705':'WHITE HEAVY CHECK MARK','2713':'CHECK MARK','2717':'BALLOT X',
+    '274C':'CROSS MARK','2728':'SPARKLES','2764':'HEAVY BLACK HEART',
+    '1F600':'GRINNING FACE','1F601':'GRINNING FACE WITH SMILING EYES','1F602':'FACE WITH TEARS OF JOY',
+    '1F60A':'SMILING FACE WITH SMILING EYES','1F60D':'SMILING FACE WITH HEART-SHAPED EYES','1F60E':'SMILING FACE WITH SUNGLASSES',
+    '1F62D':'LOUDLY CRYING FACE','1F631':'FACE SCREAMING IN FEAR','1F914':'THINKING FACE','1F916':'ROBOT FACE',
+    '1F44B':'WAVING HAND SIGN','1F44D':'THUMBS UP SIGN','1F44E':'THUMBS DOWN SIGN','1F44F':'CLAPPING HANDS SIGN',
+    '1F64F':'PERSON WITH FOLDED HANDS','1F525':'FIRE','1F389':'PARTY POPPER','1F4A9':'PILE OF POO','1F680':'ROCKET',
+    '1F4A1':'ELECTRIC LIGHT BULB','1F4BB':'PERSONAL COMPUTER','1F41B':'BUG'
+  };
+
+  var BLOCKS = ('0000-007F:Basic Latin|0080-00FF:Latin-1 Supplement|0100-017F:Latin Extended-A|0180-024F:Latin Extended-B|' +
+    '0250-02AF:IPA Extensions|02B0-02FF:Spacing Modifier Letters|0300-036F:Combining Diacritical Marks|0370-03FF:Greek and Coptic|' +
+    '0400-04FF:Cyrillic|0530-058F:Armenian|0590-05FF:Hebrew|0600-06FF:Arabic|0900-097F:Devanagari|0E00-0E7F:Thai|' +
+    '10A0-10FF:Georgian|1100-11FF:Hangul Jamo|1E00-1EFF:Latin Extended Additional|1F00-1FFF:Greek Extended|' +
+    '2000-206F:General Punctuation|2070-209F:Superscripts and Subscripts|20A0-20CF:Currency Symbols|2100-214F:Letterlike Symbols|' +
+    '2150-218F:Number Forms|2190-21FF:Arrows|2200-22FF:Mathematical Operators|2300-23FF:Miscellaneous Technical|' +
+    '2400-243F:Control Pictures|2500-257F:Box Drawing|2580-259F:Block Elements|25A0-25FF:Geometric Shapes|' +
+    '2600-26FF:Miscellaneous Symbols|2700-27BF:Dingbats|2B00-2BFF:Miscellaneous Symbols and Arrows|' +
+    '3000-303F:CJK Symbols and Punctuation|3040-309F:Hiragana|30A0-30FF:Katakana|3400-4DBF:CJK Unified Ideographs Extension A|' +
+    '4E00-9FFF:CJK Unified Ideographs|AC00-D7AF:Hangul Syllables|D800-DFFF:Surrogates|E000-F8FF:Private Use Area|' +
+    'FB00-FB4F:Alphabetic Presentation Forms|FE00-FE0F:Variation Selectors|FE20-FE2F:Combining Half Marks|FE70-FEFF:Arabic Presentation Forms-B|' +
+    'FF00-FFEF:Halfwidth and Fullwidth Forms|FFF0-FFFF:Specials|1F300-1F5FF:Miscellaneous Symbols and Pictographs|' +
+    '1F600-1F64F:Emoticons|1F680-1F6FF:Transport and Map Symbols|1F900-1F9FF:Supplemental Symbols and Pictographs|' +
+    '20000-2A6DF:CJK Unified Ideographs Extension B').split('|').map(function (s) {
+      var p = s.split(':'), r = p[0].split('-');
+      return [parseInt(r[0], 16), parseInt(r[1], 16), p[1]];
+    });
+
+  var CATS = [['Lu','Uppercase letter'],['Ll','Lowercase letter'],['Lt','Titlecase letter'],['Lm','Modifier letter'],['Lo','Other letter'],
+    ['Mn','Combining mark'],['Mc','Spacing combining mark'],['Me','Enclosing mark'],['Nd','Decimal digit'],['Nl','Letter number'],
+    ['No','Other number'],['P','Punctuation'],['Sc','Currency symbol'],['Sm','Math symbol'],['Sk','Modifier symbol'],['So','Other symbol'],
+    ['Zs','Space separator'],['Zl','Line separator'],['Zp','Paragraph separator'],['Cc','Control character'],
+    ['Cf','Format character (invisible)'],['Cs','Surrogate'],['Co','Private use']].map(function (c) {
+      try { return { k: c[0], label: c[1], re: new RegExp('^\\p{' + c[0] + '}$', 'u') }; } catch (e) { return null; }
+    }).filter(Boolean);
+
+  function nameOf(cp) {
+    var h = hex(cp), i;
+    if (X[h]) return X[h];
+    if (cp < 32) return CTRL[cp];
+    if (cp === 127) return 'DELETE';
+    if (cp >= 128 && cp < 160) return null;
+    if (cp <= 0x2F) return P1[cp - 0x20];
+    if (cp >= 0x30 && cp <= 0x39) return 'DIGIT ' + DIG[cp - 0x30];
+    if (cp >= 0x3A && cp <= 0x40) return P2[cp - 0x3A];
+    if ((cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122)) {
+      return 'LATIN ' + (cp < 91 ? 'CAPITAL' : 'SMALL') + ' LETTER ' + String.fromCharCode(cp).toUpperCase();
+    }
+    if (cp >= 0x5B && cp <= 0x60) return P3[cp - 0x5B];
+    if (cp >= 0x7B && cp <= 0x7E) return P4[cp - 0x7B];
+    if (cp >= 0xA0 && cp <= 0xBF) return P5[cp - 0xA0];
+    if (cp >= 0x391 && cp <= 0x3A9 && cp !== 0x3A2) return 'GREEK CAPITAL LETTER ' + GREEK[cp - 0x391 - (cp > 0x3A2 ? 1 : 0)];
+    if (cp === 0x3C2) return 'GREEK SMALL LETTER FINAL SIGMA';
+    if (cp >= 0x3B1 && cp <= 0x3C9) return 'GREEK SMALL LETTER ' + GREEK[cp - 0x3B1 - (cp > 0x3C2 ? 1 : 0)];
+    if (cp >= 0xC0 && cp < 0x250) {
+      var d = String.fromCodePoint(cp).normalize('NFD'), base = d.charAt(0), marks = [];
+      if (/[A-Za-z]/.test(base) && d.length > 1) {
+        for (i = 1; i < d.length; i++) {
+          if (!MARKS[d.charCodeAt(i)]) return null;
+          marks.push(MARKS[d.charCodeAt(i)]);
+        }
+        return 'LATIN ' + (base === base.toUpperCase() ? 'CAPITAL' : 'SMALL') + ' LETTER ' + base.toUpperCase() + ' WITH ' + marks.join(' AND ');
+      }
+    }
+    if ((cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0x3400 && cp <= 0x4DBF) || (cp >= 0x20000 && cp <= 0x2A6DF)) {
+      return 'CJK UNIFIED IDEOGRAPH-' + h;
+    }
+    if (cp >= 0xAC00 && cp <= 0xD7A3) {
+      var s = cp - 0xAC00;
+      return 'HANGUL SYLLABLE ' + HL[Math.floor(s / 588)] + HV[Math.floor((s % 588) / 28)] + HT[s % 28];
+    }
+    return null;
+  }
+
+  function describe(cp) {
+    var ch = String.fromCodePoint(cp), k = '', cat = 'Unassigned or unknown', block = '', i;
+    for (i = 0; i < CATS.length; i++) {
+      if (CATS[i].re.test(ch)) { k = CATS[i].k; cat = CATS[i].label; break; }
+    }
+    for (i = 0; i < BLOCKS.length; i++) {
+      if (cp >= BLOCKS[i][0] && cp <= BLOCKS[i][1]) { block = BLOCKS[i][2]; break; }
+    }
+    return { name: nameOf(cp), cat: cat, block: block, k: k };
+  }
+
+  function fieldsFor(cp) {
+    var lone = cp >= 0xD800 && cp <= 0xDFFF;
+    var units = cp > 0xFFFF ? [0xD800 + ((cp - 0x10000) >> 10), 0xDC00 + ((cp - 0x10000) & 0x3FF)] : [cp];
+    var bytes = lone ? null : Array.prototype.slice.call(new TextEncoder().encode(String.fromCodePoint(cp)));
+    var info = describe(cp);
+    var f = [
+      ['Name', info.name, 'No name stored in this tool'],
+      ['Category', info.cat + (info.block ? ' (' + info.block + ' block)' : ''), '', 'text'],
+      ['Code point', 'U+' + hex(cp, 4)],
+      ['Decimal', String(cp)],
+      ['UTF-8 (bytes)', bytes ? bytes.map(function (b) { return hex(b, 2); }).join(' ') : null],
+      ['UTF-16 (code units)', units.map(function (u) { return hex(u, 4); }).join(' ')],
+      ['UTF-32', hex(cp, 8)],
+      ['HTML decimal', '&#' + cp + ';'],
+      ['HTML hex', '&#x' + hex(cp) + ';'],
+      ['HTML named', named[cp] ? '&' + named[cp] + ';' : null],
+      ['CSS escape', '\\' + hex(cp)],
+      ['JavaScript', cp > 0xFFFF ? '\\u{' + hex(cp) + '}' : '\\u' + hex(cp, 4)]
+    ];
+    if (cp > 0xFFFF) f.push(['JavaScript (UTF-16)', units.map(function (u) { return '\\u' + hex(u, 4); }).join('')]);
+    f.push(['URL (percent-encoded)', bytes ? bytes.map(function (b) { return '%' + hex(b, 2); }).join('') : null]);
+    return f;
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function card(glyphText, title, fields) {
+    var c = el('section', 'ct-card');
+    var h = el('div', 'ct-head');
+    h.appendChild(el('span', 'ct-glyph', glyphText));
+    h.appendChild(el('span', 'ct-title', title));
+    c.appendChild(h);
+    var dl = el('dl');
+    fields.forEach(function (f) {
+      dl.appendChild(el('dt', '', f[0]));
+      var dd = el('dd');
+      if (f[3] === 'text') {
+        dd.appendChild(el('span', '', f[1]));
+      } else if (f[1] === null) {
+        dd.appendChild(el('span', 'ct-na', f[2] || (f[0] === 'HTML named' ? 'No named entity' : 'Not valid for a lone surrogate')));
+      } else {
+        var b = el('button', 'ct-val', f[1]);
+        b.type = 'button';
+        b.setAttribute('data-copy', f[1]);
+        b.setAttribute('aria-label', 'Copy ' + f[0] + ': ' + f[1]);
+        dd.appendChild(b);
+      }
+      dl.appendChild(dd);
+    });
+    c.appendChild(dl);
+    return c;
+  }
+
+  function render() {
+    out.textContent = '';
+    var cps = Array.from(input.value).map(function (ch) { return ch.codePointAt(0); });
+    if (!cps.length) {
+      out.appendChild(el('p', 'ct-note', 'Paste or type a character above to see its encodings.'));
+      return;
+    }
+    var shown = cps.slice(0, MAX);
+
+    if (shown.length > 1) {
+      var all = shown.map(fieldsFor);
+      var col = function (label, sep) {
+        var vals = all.map(function (f) {
+          return f.filter(function (x) { return x[0] === label; })[0][1];
+        });
+        return vals.some(function (v) { return v === null; }) ? null : vals.join(sep);
+      };
+      var summary = [];
+      if (shown.length <= 12) {
+        summary.push(['Names', shown.map(function (cp) {
+          var d = describe(cp);
+          return 'U+' + hex(cp, 4) + ' ' + (d.name || d.cat);
+        }).join('; '), '', 'text']);
+      }
+      out.appendChild(card('\u2211', 'Whole string (' + shown.length + ' characters)', summary.concat([
+        ['UTF-8 (bytes)', col('UTF-8 (bytes)', ' ')],
+        ['UTF-16 (code units)', col('UTF-16 (code units)', ' ')],
+        ['HTML decimal', col('HTML decimal', '')],
+        ['HTML hex', col('HTML hex', '')],
+        ['CSS escape', col('CSS escape', '')],
+        ['JavaScript', col('JavaScript', '')],
+        ['URL (percent-encoded)', col('URL (percent-encoded)', '')]
+      ])));
+    }
+
+    shown.forEach(function (cp) {
+      var d = describe(cp);
+      out.appendChild(card(glyph(cp, d), 'U+' + hex(cp, 4) + (d.name ? '  ' + d.name : ''), fieldsFor(cp)));
+    });
+
+    if (cps.length > MAX) {
+      out.appendChild(el('p', 'ct-note', 'Showing the first ' + MAX + ' of ' + cps.length + ' characters.'));
+    }
+  }
+
+  var timer, mode = 'fwd';
+  var rstatus = root.querySelector('#ct-rstatus');
+  function flash(msg) {
+    var s = mode === 'rev' ? rstatus : status;
+    var idle = mode === 'rev' ? '' : 'Select any value to copy it. Invisible characters are drawn as a placeholder symbol.';
+    s.textContent = msg;
+    clearTimeout(timer);
+    timer = setTimeout(function () { s.textContent = idle; }, 2000);
+  }
+
+  function copy(text) {
+    var fallback = function () {
+      var t = document.createElement('textarea');
+      t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); flash('Copied ' + text); } catch (e) { flash('Copy failed.'); }
+      document.body.removeChild(t);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flash('Copied ' + text); }, fallback);
+    } else { fallback(); }
+  }
+
+  out.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]');
+    if (b) copy(b.getAttribute('data-copy'));
+  });
+
+  root.querySelectorAll('[data-try]').forEach(function (b) {
+    b.addEventListener('click', function () { input.value = b.getAttribute('data-try'); render(); });
+  });
+
+  /* ---------- Codes to character ---------- */
+  var rin = root.querySelector('#ct-rin');
+  var rout = root.querySelector('#ct-rout');
+  var rmsg = root.querySelector('#ct-rmsg');
+  var byName = {};
+  Object.keys(named).forEach(function (k) { byName[named[k]] = Number(k); });
+
+  var H = '[0-9a-fA-F]';
+  var codeRe = new RegExp([
+    '&#[xX](' + H + '+);',            // 1  HTML hex
+    '&#(\\d+);',                    // 2  HTML decimal
+    '&([a-z][a-z0-9]*);',             // 3  HTML named
+    '\\\\u\\{(' + H + '+)\\}',      // 4  \u{1F600}
+    '\\\\u(' + H + '{4})',            // 5  \u00E9
+    '\\\\U(' + H + '{8})',            // 6  \U0001F600
+    '[Uu]\\+(' + H + '{1,6})',        // 7  U+1F600
+    '0[xX](' + H + '{1,6})',          // 8  0x1F600
+    '((?:%' + H + '{2})+)',           // 9  %F0%9F%98%80
+    '\\\\(' + H + '{1,6})\\s?'        // 10 CSS \1F600
+  ].join('|'), 'g');
+
+  function fromCp(n) {
+    return (n <= 0x10FFFF && !(n >= 0xD800 && n <= 0xDFFF)) ? String.fromCodePoint(n) : null;
+  }
+
+  function decode(text) {
+    var t = text.trim();
+    var tokens = t.split(/\s+/);
+    var allLen = function (n) {
+      return tokens.every(function (x) { return x.length === n && /^[0-9a-f]+$/i.test(x); });
+    };
+    if (allLen(2)) {
+      try {
+        var bytes = new Uint8Array(tokens.map(function (x) { return parseInt(x, 16); }));
+        return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes), hits: 1, problems: 0 };
+      } catch (e) {
+        return { text: '', hits: 0, problems: 1, badBytes: true };
+      }
+    }
+    if (allLen(4)) {
+      var units = tokens.map(function (x) { return parseInt(x, 16); });
+      return { text: String.fromCharCode.apply(null, units), hits: 1, problems: 0 };
+    }
+    var hits = 0, problems = 0;
+    var result = text.replace(codeRe, function (m, hx, dec, name, b, u4, u8, up, ox, pct, css) {
+      var s = null;
+      if (hx !== undefined) s = fromCp(parseInt(hx, 16));
+      else if (dec !== undefined) s = fromCp(parseInt(dec, 10));
+      else if (name !== undefined) s = byName.hasOwnProperty(name) ? String.fromCodePoint(byName[name]) : null;
+      else if (b !== undefined) s = fromCp(parseInt(b, 16));
+      else if (u4 !== undefined) s = String.fromCharCode(parseInt(u4, 16));
+      else if (u8 !== undefined) s = fromCp(parseInt(u8, 16));
+      else if (up !== undefined) s = fromCp(parseInt(up, 16));
+      else if (ox !== undefined) s = fromCp(parseInt(ox, 16));
+      else if (pct !== undefined) { try { s = decodeURIComponent(m); } catch (e) { s = null; } }
+      else if (css !== undefined) s = fromCp(parseInt(css, 16));
+      if (s === null) { problems++; return m; }
+      hits++;
+      return s;
+    });
+    return { text: result, hits: hits, problems: problems };
+  }
+
+  function renderRev() {
+    rout.value = '';
+    rmsg.textContent = '';
+    if (!rin.value.trim()) return;
+    var r = decode(rin.value);
+    if (r.badBytes) {
+      rmsg.textContent = 'Those bytes are not valid UTF-8. If they are UTF-16 code units, use four digits per unit, such as D83D DE00.';
+      return;
+    }
+    if (r.hits === 0) {
+      rmsg.textContent = r.problems
+        ? 'That value is not a valid Unicode code point (the maximum is U+10FFFF, and surrogates cannot stand alone).'
+        : 'No recognised code found. Try U+00E9, &#233;, \\u00E9, %C3%A9 or C3 A9.';
+      return;
+    }
+    rout.value = r.text;
+    var n = Array.from(r.text).length;
+    var names = n <= 6 ? ': ' + Array.from(r.text).map(function (ch) {
+      var cp = ch.codePointAt(0), d = describe(cp);
+      return 'U+' + hex(cp, 4) + ' ' + (d.name || d.cat);
+    }).join('; ') : '';
+    rmsg.textContent = 'Decoded to ' + n + (n === 1 ? ' character' : ' characters') + names + '.' +
+      (r.problems ? ' ' + r.problems + (r.problems === 1 ? ' code was' : ' codes were') + ' not valid and left as typed.' : '');
+  }
+
+  function setMode(next) {
+    mode = next;
+    root.querySelectorAll('[data-ctmode]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-ctmode') === mode));
+    });
+    root.querySelector('#ct-fwd').hidden = mode !== 'fwd';
+    root.querySelector('#ct-rev').hidden = mode !== 'rev';
+  }
+
+  root.querySelectorAll('[data-ctmode]').forEach(function (b) {
+    b.addEventListener('click', function () { setMode(b.getAttribute('data-ctmode')); });
+  });
+  rin.addEventListener('input', renderRev);
+
+  root.querySelector('#ct-rcopy').addEventListener('click', function () {
+    if (rout.value) copy(rout.value); else flash('Nothing to copy.');
+  });
+  root.querySelector('#ct-rshow').addEventListener('click', function () {
+    if (!rout.value) { flash('Nothing to show.'); return; }
+    input.value = rout.value;
+    setMode('fwd');
+    render();
+  });
+
+  input.addEventListener('input', render);
+  render();
+})();
+</script>
+</div>
+<!-- ===== COPY TO HERE ===== -->
+
+</body>
+</html>
